@@ -1,173 +1,291 @@
 <!doctype html>
 <html lang="es">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a6577">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Miami Guía">
-
   <title>Miami | Guía interactiva</title>
-
   <style>
-    :root {
-      font-family: system-ui, -apple-system, sans-serif;
-      color: #163646;
-      background: #f2f8fa;
+    :root { font-family: system-ui,-apple-system,sans-serif; color:#163646; background:#f2f8fa; }
+    * { box-sizing:border-box; }
+    body { margin:0; }
+    header { background:linear-gradient(120deg,#0b405a,#07929b); color:white; padding:26px 18px; }
+    header h1 { margin:0 0 6px; font-size:clamp(1.6rem,5vw,2.4rem); }
+    main { max-width:1050px; margin:auto; padding:16px; }
+    nav,.choices { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+    button,select,input { font:inherit; border:1px solid #a9cbd2; border-radius:9px; padding:10px; background:white; color:#153d4b; }
+    button { cursor:pointer; }
+    button.active { background:#086b7c; color:white; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .card { background:white; border:1px solid #d7e7ec; border-radius:12px; padding:15px; margin:10px 0; }
+    .card h3 { margin:0 0 5px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:10px; }
+    .grid .card { margin:0; }
+    a { color:#006e83; font-weight:650; }
+    p { line-height:1.55; }
+    .small { font-size:.9rem; color:#4d6974; }
+    .filters { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0; }
+    .filters label { display:grid; gap:4px; }
+    .notice { background:#dff3f1; border-left:4px solid #068d8e; padding:12px; border-radius:6px; }
+    .map-link { display:inline-flex; align-items:center; justify-content:center; padding:10px 15px; border-radius:9px; background:#087b72; color:white; text-decoration:none; font-weight:700; }
+    .map-link:hover { background:#075d57; }
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid orange; }
+    @media(prefers-color-scheme:dark) {
+      :root { color:#ecf7fa; background:#112631; }
+      .card { background:#1c3844; border-color:#3b6471; }
+      button,select,input { background:#203d49; color:white; }
+      .notice { background:#174a50; }
+      .small { color:#b9d1d9; }
+      a { color:#8ce7f4; }
+      .map-link { color:white; }
     }
-
-    * {
-      box-sizing: border-box;
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌴 Miami | Guía interactiva</h1>
+    <div>Playa · Arte · Tecnología · Compras · Sin auto</div>
+  </header>
+  <main>
+    <div class="notice">Plan flexible: elegí según el clima y las ganas. Esta versión pública no contiene nombres, fechas ni datos de alojamiento.</div>
+    <nav id="tabs" aria-label="Secciones de la guía">
+      <button type="button" class="active" data-tab="planes">Elegí tu día</button>
+      <button type="button" data-tab="lugares">Lugares y Maps</button>
+      <button type="button" data-tab="transporte">Transporte</button>
+      <button type="button" data-tab="compras">Compras</button>
+      <button type="button" data-tab="checklist">Checklist</button>
+      <a class="map-link" href="https://www.google.com/maps/d/edit?mid=1jyo86JP6nIm3HQvDl4inO6A48UD-XIE&amp;usp=sharing" target="_blank" rel="noopener noreferrer">🗺️ Nuestro mapa</a>
+    </nav>
+    <section class="panel active" id="planes">
+      <h2>¿Qué les pinta hoy?</h2>
+      <div class="choices" id="choices">
+        <button type="button" class="active" data-plan="sol">☀️ Sol</button>
+        <button type="button" data-plan="relax">🏖️ Relax</button>
+        <button type="button" data-plan="fresco">🌥️ Fresco</button>
+        <button type="button" data-plan="lluvia">🌧️ Lluvia</button>
+        <button type="button" data-plan="comprar">🛍️ Shopping</button>
+      </div>
+      <div class="card" id="result" aria-live="polite"></div>
+    </section>
+    <section class="panel" id="lugares">
+      <h2>Explorador de lugares</h2>
+      <div class="filters">
+        <label>Buscar<input id="q" type="search" placeholder="Wynwood, playa..."></label>
+        <label>Categoría<select id="cat"><option value="">Todas</option></select></label>
+        <label>Zona<select id="zone"><option value="">Todas</option></select></label>
+      </div>
+      <p class="small" id="count"></p>
+      <div class="grid" id="cards"></div>
+    </section>
+    <section class="panel" id="transporte">
+      <h2>Moverse sin auto</h2>
+      <div class="card"><h3>Miami Beach Trolley</h3><p>Gratis dentro de Miami Beach. Revisar rutas y horarios vigentes.</p><a href="https://www.miamibeachfl.gov/city-hall/transportation/trolley/" target="_blank" rel="noopener">Sitio oficial</a></div>
+      <div class="card"><h3>Metromover</h3><p>Gratis en Downtown y Brickell, no llega a South Beach.</p></div>
+      <div class="card"><h3>Metrobus</h3><p>Tarifa general anunciada desde febrero de 2027: USD 2,75. Verificar.</p><a href="https://www.miamidade.gov/global/transportation/fare-increase.page" target="_blank" rel="noopener">Tarifas oficiales</a></div>
+      <div class="card"><h3>Uber y Freebee</h3><p>Uber para distancias largas o lluvia; Freebee solo en zonas habilitadas.</p><a href="https://ridefreebee.com/service-areas?stream=top" target="_blank" rel="noopener">Cobertura Freebee</a></div>
+      <p>Apps: Google Maps, Uber, Transit, GO Miami-Dade Transit, Freebee.</p>
+    </section>
+    <section class="panel" id="compras">
+      <h2>Compras sin marcas cerradas</h2>
+      <p>Ropa deportiva, casual, informal y formal. Explorar Levi's, Nike, Adidas, Fila, Under Armour, Tommy Hilfiger, BOSS y cualquier marca interesante.</p>
+      <div class="card"><h3>Dolphin Mall</h3><p>Outlets, descuentos, ropa y calzado.</p><a href="https://www.simon.com/mall/dolphin-mall" target="_blank" rel="noopener">Web oficial</a></div>
+      <div class="card"><h3>Aventura Mall</h3><p>Shopping y Apple Store. No es outlet.</p><a href="https://aventuramall.com/" target="_blank" rel="noopener">Web oficial</a></div>
+      <p>Verificar impuestos, garantía, equipaje y aduana antes de comprar tecnología.</p>
+    </section>
+    <section class="panel" id="checklist">
+      <h2>Antes del viaje</h2>
+      <div id="checks"></div>
+      <button type="button" id="reset">Desmarcar todo</button>
+      <p class="small">Las marcas se guardan solo en este navegador, si está permitido.</p>
+    </section>
+    <p class="small">Información orientativa; verificar entradas, tarifas y normas antes de viajar. Los enlaces externos requieren Internet.</p>
+  </main>
+  <script>
+    const D = [
+  {
+    "name": "South Beach",
+    "cat": "Playa",
+    "zone": "South Beach",
+    "address": "Lummus Park, Miami Beach",
+    "desc": "Playa y paseo"
+  },
+  {
+    "name": "South Pointe Park",
+    "cat": "Paseo",
+    "zone": "South Beach",
+    "address": "South Pointe Park, Miami Beach",
+    "desc": "Atardecer y caminata"
+  },
+  {
+    "name": "Lincoln Road",
+    "cat": "Paseo",
+    "zone": "South Beach",
+    "address": "Lincoln Road, Miami Beach",
+    "desc": "Tiendas y gastronomía"
+  },
+  {
+    "name": "Española Way",
+    "cat": "Comida",
+    "zone": "South Beach",
+    "address": "Española Way, Miami Beach",
+    "desc": "Cena y paseo"
+  },
+  {
+    "name": "Wynwood Walls",
+    "cat": "Arte",
+    "zone": "Wynwood",
+    "address": "2516 NW 2nd Ave, Miami",
+    "desc": "Murales y grafitis"
+  },
+  {
+    "name": "Paradox Museum",
+    "cat": "Tech",
+    "zone": "Wynwood",
+    "address": "2301 N Miami Ave, Miami",
+    "desc": "Ilusiones ópticas indoor"
+  },
+  {
+    "name": "Superblue Miami",
+    "cat": "Tech",
+    "zone": "Wynwood",
+    "address": "1101 NW 23rd St, Miami",
+    "desc": "Arte inmersivo indoor"
+  },
+  {
+    "name": "Frost Science",
+    "cat": "Tech",
+    "zone": "Downtown",
+    "address": "1101 Biscayne Blvd, Miami",
+    "desc": "Museo de ciencia y acuario"
+  },
+  {
+    "name": "Dezerland",
+    "cat": "Tech",
+    "zone": "North Miami",
+    "address": "14401 NE 19th Ave, North Miami",
+    "desc": "Karting indoor y arcade"
+  },
+  {
+    "name": "Dolphin Mall",
+    "cat": "Compras",
+    "zone": "Oeste",
+    "address": "11401 NW 12th St, Miami",
+    "desc": "Outlet de ropa variada"
+  },
+  {
+    "name": "Aventura Mall",
+    "cat": "Compras",
+    "zone": "Norte",
+    "address": "19501 Biscayne Blvd, Aventura",
+    "desc": "Shopping y Apple"
+  },
+  {
+    "name": "Brickell City Centre",
+    "cat": "Compras",
+    "zone": "Brickell",
+    "address": "701 S Miami Ave, Miami",
+    "desc": "Shopping y paseo"
+  },
+  {
+    "name": "Bayside Marketplace",
+    "cat": "Paseo",
+    "zone": "Downtown",
+    "address": "401 Biscayne Blvd, Miami",
+    "desc": "Paseo costero"
+  }
+];
+    const plans = {
+      sol: ['Sol y paseo', 'Playa por un par de horas, almuerzo ligero, siesta, South Pointe o Lincoln Road.'],
+      relax: ['Relax total', 'Playa, almuerzo cerca, descanso y otra caminata. Sin obligaciones.'],
+      fresco: ['Fresco', 'Wynwood Walls, murales y Paradox Museum; regresar cuando quieran.'],
+      lluvia: ['Lluvia', 'Frost Science, Dezerland o Superblue + Paradox. Elegir uno o dos focos.'],
+      comprar: ['Compras', 'Dolphin Mall para ropa variada; Aventura si quieren paseo y Apple.']
+    };
+    function plan(k) {
+      const x = plans[k];
+      document.getElementById('result').innerHTML = '<h3>' + x[0] + '</h3><p>' + x[1] + '</p>';
+      document.querySelectorAll('[data-plan]').forEach(b => b.classList.toggle('active', b.dataset.plan === k));
     }
-
-    body {
-      margin: 0;
+    plan('sol');
+    document.getElementById('choices').addEventListener('click', e => {
+      const b = e.target.closest('[data-plan]');
+      if (b) plan(b.dataset.plan);
+    });
+    document.getElementById('tabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-tab]');
+      if (!b) return;
+      document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.panel').forEach(x => x.classList.toggle('active', x.id === b.dataset.tab));
+    });
+    for (const [id,key] of [['cat','cat'],['zone','zone']]) {
+      const el = document.getElementById(id);
+      [...new Set(D.map(x => x[key]))].sort().forEach(v => {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = v;
+        el.appendChild(o);
+      });
     }
-
-    header {
-      background: linear-gradient(120deg, #0b405a, #07929b);
-      color: white;
-      padding: 26px 18px;
-    }
-
-    header h1 {
-      margin: 0 0 6px;
-      font-size: clamp(1.6rem, 5vw, 2.4rem);
-    }
-
-    main {
-      max-width: 1050px;
-      margin: auto;
-      padding: 16px;
-    }
-
-    nav,
-    .choices {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 16px 0;
-    }
-
-    button,
-    select,
-    input {
-      font: inherit;
-      border: 1px solid #a9cbd2;
-      border-radius: 9px;
-      padding: 10px;
-      background: white;
-      color: #153d4b;
-    }
-
-    button {
-      cursor: pointer;
-    }
-
-    button.active {
-      background: #086b7c;
-      color: white;
-    }
-
-    .panel {
-      display: none;
-    }
-
-    .panel.active {
-      display: block;
-    }
-
-    .card {
-      background: white;
-      border: 1px solid #d7e7ec;
-      border-radius: 12px;
-      padding: 15px;
-      margin: 10px 0;
-    }
-
-    .card h3 {
-      margin: 0 0 5px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(
-        auto-fit,
-        minmax(min(100%, 280px), 1fr)
-      );
-      gap: 10px;
-    }
-
-    .grid .card {
-      margin: 0;
-    }
-
-    a {
-      color: #006e83;
-      font-weight: 650;
-    }
-
-    p {
-      line-height: 1.55;
-    }
-
-    .small {
-      font-size: 0.9rem;
-      color: #4d6974;
-    }
-
-    .filters {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin: 14px 0;
-    }
-
-    .filters label {
-      display: grid;
-      gap: 4px;
-    }
-
-    .notice {
-      background: #dff3f1;
-      border-left: 4px solid #068d8e;
-      padding: 12px;
-      border-radius: 6px;
-    }
-
-    /* Botón del mapa interactivo */
-
-    .map-link {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 15px;
-      background: #087b72;
-      color: white;
-      border-radius: 9px;
-      text-decoration: none;
-      font-weight: 700;
-    }
-
-    .map-link:hover {
-      background: #075d57;
-    }
-
-    button:focus-visible,
-    a:focus-visible,
-    input:focus-visible,
-    select:focus-visible {
-      outline: 3px solid orange;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        color: #ecf7fa;
-        background: #112631;
+    function draw() {
+      const q = document.getElementById('q').value.toLocaleLowerCase('es');
+      const cat = document.getElementById('cat').value;
+      const zone = document.getElementById('zone').value;
+      const found = D.filter(x => (!q || [x.name,x.desc,x.zone].join(' ').toLocaleLowerCase('es').includes(q)) && (!cat || x.cat === cat) && (!zone || x.zone === zone));
+      document.getElementById('count').textContent = found.length + ' lugares';
+      const box = document.getElementById('cards');
+      box.replaceChildren();
+      for (const x of found) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const h = document.createElement('h3');
+        h.textContent = x.name;
+        const p = document.createElement('p');
+        p.textContent = x.desc + ' · ' + x.zone;
+        const a = document.createElement('a');
+        a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.address);
+        a.textContent = '📍 Abrir en Maps';
+        a.target = '_blank';
+        a.rel = 'noopener';
+        card.append(h,p,a);
+        box.append(card);
       }
-
-      .card {
-        background: #1c3844;
-        border-color: #3b6471;
-  
+    }
+    for (const id of ['q','cat','zone']) document.getElementById(id).addEventListener(id === 'q' ? 'input' : 'change', draw);
+    draw();
+    const tasks = ['Verificar documentación','Confirmar alojamiento','Confirmar traslados','Instalar Google Maps y Uber','Verificar entradas y horarios','Revisar clima','Comprobar equipaje y aduana'];
+    let state = [];
+    try {
+      const stored = JSON.parse(localStorage.getItem('miamiGuideChecks') || '[]');
+      if (Array.isArray(stored)) state = stored;
+    } catch (e) {}
+    function checks() {
+      const box = document.getElementById('checks');
+      box.replaceChildren();
+      tasks.forEach((t,i) => {
+        const l = document.createElement('label');
+        l.className = 'card';
+        l.style.display = 'block';
+        const c = document.createElement('input');
+        c.type = 'checkbox';
+        c.checked = state.includes(i);
+        c.addEventListener('change', () => {
+          state = state.filter(v => v !== i);
+          if (c.checked) state.push(i);
+          try { localStorage.setItem('miamiGuideChecks', JSON.stringify(state)); } catch (e) {}
+        });
+        l.append(c, document.createTextNode(' ' + t));
+        box.append(l);
+      });
+    }
+    checks();
+    document.getElementById('reset').addEventListener('click', () => {
+      state = [];
+      try { localStorage.removeItem('miamiGuideChecks'); } catch (e) {}
+      checks();
+    });
+  </script>
+</body>
+</html>
